@@ -1,0 +1,10 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# 本地参考件（libxposed aar / 反编译产物），不进仓库
+_ref/
+.libs/
