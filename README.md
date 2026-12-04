@@ -55,3 +55,25 @@ CI 使用 `gradle :app:assembleRelease`（不依赖仓库内的 Gradle Wrapper�
 - **小米侧未接入 `VELA_WEAR`**：因此模块不去伪造厂商私有通道，而是走真实的蓝牙通话音频路由，行为受手机与手表的蓝牙协议栈能力约束。
 - 仅覆盖 `com.android.incallui` 与 `com.heytap.health` 两个作用域；其他拨号器 / 健康应用版本可能存在类名差异。
 - 通话音频路由受系统 Telecom 与厂商 ROM 的策略限制，个别机型上切换可能有延迟或需要重新建立通话。
+
+## 构建状态
+
+`Build` 工作流已跑通（Gradle 8.9 + AGP 8.7.3 + JDK 17），产物：
+
+- 直链下载：<https://github.com/edgeofendlessworld/watch-audio-bridge/releases/download/v1.0.0/app-release.apk>
+- 每次 push 的 APK 在 Actions 的 `watch-audio-bridge-apk` artifact 里。
+
+已核验：APK 约 17.8 KB，`META-INF/xposed/{java_init.list,module.prop,scope.list}` 三件套齐全，
+`module.prop` 为 `minApiVersion=101 / targetApiVersion=102 / staticScope=false`，
+signature 为 Android debug 证书（可直接侧载）。
+
+> CI 注意：不再使用 `android-actions/setup-android`。该 action 内部会执行 `sdkmanager tools`，
+> 而新版 cmdline-tools 已不再提供 `tools` 包，会导致 action 自身失败；
+> 现在直接用 `ubuntu-latest` 预装的 SDK 调 `sdkmanager --install`。
+
+## 首次上机排查顺序
+
+1. `adb logcat -s WABridge` —— 看两个进程是否都出现 `packageLoaded: ...`。
+2. 通话中走一次切换，应看到 `snapshot sent:` → `pushed to watch:` 成对出现。
+3. 若只在 `com.android.incallui` 看到日志、`com.heytap.health` 没有，说明 LSPosed 作用域没勾全，或该应用被系统「强行停止」后未重启。
+4. 若 OPPO 侧报 `sendCallAudioState not found`，说明 OPPO 健康版本与本次分析的 6.11.10 不一致，需要按新版类名调整 hook 点。
